@@ -1216,6 +1216,209 @@ const AdminLogin = () => {
   );
 };
 
+// Add Painting Form Component with File Upload
+const AddPaintingForm = ({ token, onSuccess, onCancel }) => {
+  const [imageSource, setImageSource] = useState('url'); // 'url' or 'upload'
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [newPainting, setNewPainting] = useState({
+    title: '',
+    description: '',
+    category: 'Oil',
+    image_url: '',
+    price: 100,
+    is_available: true
+  });
+
+  const handleFileChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = (e) => setPreviewUrl(e.target.result);
+    reader.readAsDataURL(file);
+
+    // Upload file
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await axios.post(`${API}/upload`, formData, {
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      // Construct full URL
+      const fullUrl = `${process.env.REACT_APP_BACKEND_URL}${response.data.url}`;
+      setNewPainting({...newPainting, image_url: fullUrl});
+      toast.success("Image uploaded successfully!");
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to upload image");
+      setPreviewUrl('');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!newPainting.title || !newPainting.image_url) {
+      toast.error("Please fill in title and add an image");
+      return;
+    }
+
+    try {
+      await axios.post(`${API}/paintings`, newPainting, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success("Painting added successfully!");
+      onSuccess();
+    } catch (error) {
+      toast.error("Failed to add painting");
+    }
+  };
+
+  return (
+    <div className="space-y-4 py-4">
+      <div>
+        <Label className="font-body text-sm">Title *</Label>
+        <Input 
+          className="mt-1"
+          value={newPainting.title}
+          onChange={(e) => setNewPainting({...newPainting, title: e.target.value})}
+          placeholder="Enter painting title"
+          data-testid="new-painting-title"
+        />
+      </div>
+      
+      <div>
+        <Label className="font-body text-sm">Description</Label>
+        <Textarea 
+          className="mt-1"
+          value={newPainting.description}
+          onChange={(e) => setNewPainting({...newPainting, description: e.target.value})}
+          placeholder="Describe the painting..."
+          data-testid="new-painting-description"
+        />
+      </div>
+      
+      <div>
+        <Label className="font-body text-sm">Category</Label>
+        <Select value={newPainting.category} onValueChange={(value) => setNewPainting({...newPainting, category: value})}>
+          <SelectTrigger className="mt-1" data-testid="new-painting-category">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {['Oil', 'Acrylic', 'Watercolor', 'Mixed Media', 'Other'].map((cat) => (
+              <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Image Source Toggle */}
+      <div>
+        <Label className="font-body text-sm mb-2 block">Image *</Label>
+        <div className="flex gap-2 mb-3">
+          <Button
+            type="button"
+            variant={imageSource === 'upload' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setImageSource('upload')}
+            data-testid="image-source-upload"
+          >
+            <Upload size={16} className="mr-2" /> Upload from Device
+          </Button>
+          <Button
+            type="button"
+            variant={imageSource === 'url' ? 'default' : 'outline'}
+            size="sm"
+            onClick={() => setImageSource('url')}
+            data-testid="image-source-url"
+          >
+            <Image size={16} className="mr-2" /> Use URL
+          </Button>
+        </div>
+
+        {imageSource === 'upload' ? (
+          <div className="space-y-3">
+            <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleFileChange}
+                className="hidden"
+                id="painting-upload"
+                data-testid="painting-file-input"
+              />
+              <label htmlFor="painting-upload" className="cursor-pointer">
+                {uploading ? (
+                  <div className="flex flex-col items-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black mb-2"></div>
+                    <p className="font-body text-sm text-gray-600">Uploading...</p>
+                  </div>
+                ) : previewUrl ? (
+                  <div className="space-y-2">
+                    <img src={previewUrl} alt="Preview" className="max-h-40 mx-auto rounded" />
+                    <p className="font-body text-sm text-green-600">Image uploaded! Click to change.</p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <Upload size={32} className="text-gray-400 mb-2" />
+                    <p className="font-body text-sm text-gray-600">Click to upload image</p>
+                    <p className="font-body text-xs text-gray-400 mt-1">JPG, PNG, GIF, WEBP supported</p>
+                  </div>
+                )}
+              </label>
+            </div>
+          </div>
+        ) : (
+          <Input 
+            className="mt-1"
+            value={newPainting.image_url}
+            onChange={(e) => setNewPainting({...newPainting, image_url: e.target.value})}
+            placeholder="https://example.com/image.jpg"
+            data-testid="new-painting-image-url"
+          />
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <Label className="font-body text-sm">Price ($)</Label>
+          <Input 
+            type="number"
+            className="mt-1"
+            value={newPainting.price}
+            onChange={(e) => setNewPainting({...newPainting, price: parseFloat(e.target.value) || 0})}
+            data-testid="new-painting-price"
+          />
+        </div>
+        <div className="flex items-end pb-2">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!newPainting.is_available}
+              onChange={(e) => setNewPainting({...newPainting, is_available: !e.target.checked})}
+              data-testid="new-painting-sold"
+            />
+            <span className="font-body text-sm">Mark as Sold</span>
+          </label>
+        </div>
+      </div>
+
+      <DialogFooter className="pt-4">
+        <Button variant="outline" onClick={onCancel}>Cancel</Button>
+        <Button onClick={handleSubmit} disabled={uploading} data-testid="save-new-painting">
+          Save Painting
+        </Button>
+      </DialogFooter>
+    </div>
+  );
+};
+
 // Change Password Form Component
 const ChangePasswordForm = ({ token }) => {
   const [currentPassword, setCurrentPassword] = useState('');
