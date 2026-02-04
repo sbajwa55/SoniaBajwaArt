@@ -1329,7 +1329,8 @@ const AdminDashboard = () => {
             { id: 'paintings', label: 'Paintings', icon: Image },
             { id: 'orders', label: 'Custom Orders', icon: Package },
             { id: 'purchases', label: 'Purchases', icon: ShoppingCart },
-            { id: 'newsletter', label: 'Newsletter', icon: Mail }
+            { id: 'newsletter', label: 'Newsletter', icon: Mail },
+            { id: 'settings', label: 'Settings', icon: Lock }
           ].map((tab) => (
             <button
               key={tab.id}
