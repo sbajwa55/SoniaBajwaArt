@@ -420,6 +420,35 @@ async def get_contact_info():
         "address": "334 Green Fields Drive, Cranberry Township, PA 16066"
     }
 
+# Contact Form - Send Email
+@api_router.post("/contact/send")
+async def send_contact_email(form: ContactForm):
+    try:
+        html_content = f"""
+        <h2>New Contact Form Submission</h2>
+        <p><strong>From:</strong> {form.name} ({form.email})</p>
+        <p><strong>Subject:</strong> {form.subject}</p>
+        <hr>
+        <p><strong>Message:</strong></p>
+        <p>{form.message}</p>
+        <hr>
+        <p style="color: #666; font-size: 12px;">This message was sent from SoniaBajwaArt.com contact form</p>
+        """
+        
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [CONTACT_EMAIL],
+            "subject": f"Contact Form: {form.subject}",
+            "html": html_content,
+            "reply_to": form.email
+        }
+        
+        await asyncio.to_thread(resend.Emails.send, params)
+        return {"message": "Email sent successfully"}
+    except Exception as e:
+        logger.error(f"Failed to send contact email: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to send email: {str(e)}")
+
 # Newsletter Routes
 @api_router.post("/newsletter/subscribe", response_model=NewsletterSubscriber)
 async def subscribe_newsletter(subscriber: NewsletterSubscribe):
