@@ -42,6 +42,9 @@ ADMIN_PASSWORD_HASH = bcrypt.hashpw(
 # Create the main app
 app = FastAPI(title="Sonia Bajwa Art API")
 
+# Mount static files for uploads
+app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
