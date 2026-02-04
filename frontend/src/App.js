@@ -791,6 +791,108 @@ const PaintingDetail = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Reviews Section */}
+      <div className="max-w-7xl mx-auto px-6 md:px-12 py-16 border-t border-gray-200">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+          {/* Reviews List */}
+          <div className="lg:col-span-2">
+            <div className="flex items-center gap-4 mb-8">
+              <h2 className="font-heading text-3xl">Reviews</h2>
+              {reviewStats.total_reviews > 0 && (
+                <div className="flex items-center gap-2">
+                  <StarRating rating={Math.round(reviewStats.average_rating)} readonly size={18} />
+                  <span className="font-body text-gray-600">
+                    {reviewStats.average_rating} ({reviewStats.total_reviews} {reviewStats.total_reviews === 1 ? 'review' : 'reviews'})
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {reviews.length === 0 ? (
+              <p className="font-body text-gray-500 py-8">No reviews yet. Be the first to share your thoughts!</p>
+            ) : (
+              <div className="space-y-6" data-testid="reviews-list">
+                {reviews.map((review) => (
+                  <div key={review.id} className="border-b border-gray-100 pb-6" data-testid={`review-${review.id}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center font-heading text-lg">
+                          {review.reviewer_name.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-body font-medium">{review.reviewer_name}</p>
+                          <p className="font-body text-sm text-gray-500">
+                            {new Date(review.created_at).toLocaleDateString('en-US', { 
+                              year: 'numeric', 
+                              month: 'long', 
+                              day: 'numeric' 
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                      <StarRating rating={review.rating} readonly size={16} />
+                    </div>
+                    <p className="font-body text-gray-700 mt-3 ml-13">{review.comment}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Add Review Form */}
+          <div className="lg:col-span-1">
+            <Card className="sticky top-28">
+              <CardHeader>
+                <CardTitle className="font-heading text-xl">Write a Review</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSubmitReview} className="space-y-4">
+                  <div>
+                    <Label className="font-body text-sm">Your Name (optional)</Label>
+                    <Input
+                      className="mt-1"
+                      value={newReview.reviewer_name}
+                      onChange={(e) => setNewReview({...newReview, reviewer_name: e.target.value})}
+                      placeholder="Anonymous"
+                      data-testid="review-name"
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="font-body text-sm mb-2 block">Rating *</Label>
+                    <StarRating
+                      rating={newReview.rating}
+                      onRate={(rating) => setNewReview({...newReview, rating})}
+                      size={28}
+                    />
+                  </div>
+
+                  <div>
+                    <Label className="font-body text-sm">Your Comment *</Label>
+                    <Textarea
+                      className="mt-1 min-h-[100px]"
+                      value={newReview.comment}
+                      onChange={(e) => setNewReview({...newReview, comment: e.target.value})}
+                      placeholder="Share your thoughts about this artwork..."
+                      data-testid="review-comment"
+                    />
+                  </div>
+
+                  <Button
+                    type="submit"
+                    className="w-full font-body"
+                    disabled={submittingReview}
+                    data-testid="submit-review-btn"
+                  >
+                    {submittingReview ? 'Submitting...' : 'Submit Review'}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
