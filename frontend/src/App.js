@@ -647,8 +647,8 @@ const PaintingDetail = () => {
   };
 
   const handlePurchase = async () => {
-    if (!formData.customer_name || !formData.customer_email) {
-      toast.error("Please fill in your name and email");
+    if (!formData.customer_name || !formData.customer_email || !formData.customer_phone) {
+      toast.error("Please fill in your name, email, and phone number");
       return;
     }
 
