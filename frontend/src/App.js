@@ -1032,6 +1032,7 @@ const AdminDashboard = () => {
   const [paintings, setPaintings] = useState([]);
   const [orders, setOrders] = useState([]);
   const [purchases, setPurchases] = useState([]);
+  const [subscribers, setSubscribers] = useState([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [selectedPainting, setSelectedPainting] = useState(null);
@@ -1055,14 +1056,16 @@ const AdminDashboard = () => {
   const fetchData = async () => {
     try {
       const headers = { Authorization: `Bearer ${token}` };
-      const [paintingsRes, ordersRes, purchasesRes] = await Promise.all([
+      const [paintingsRes, ordersRes, purchasesRes, subscribersRes] = await Promise.all([
         axios.get(`${API}/paintings`),
         axios.get(`${API}/orders/custom`, { headers }),
-        axios.get(`${API}/purchases`, { headers })
+        axios.get(`${API}/purchases`, { headers }),
+        axios.get(`${API}/newsletter/subscribers`, { headers })
       ]);
       setPaintings(paintingsRes.data);
       setOrders(ordersRes.data);
       setPurchases(purchasesRes.data);
+      setSubscribers(subscribersRes.data);
     } catch (error) {
       toast.error("Failed to load data");
     }
