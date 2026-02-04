@@ -1020,6 +1020,9 @@ const PaintingDetail = () => {
 
 // Custom Order Page
 const CustomOrder = () => {
+  const { isUser, user } = useAuth();
+  const navigate = useNavigate();
+  const [checkoutMode, setCheckoutMode] = useState(null);
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_email: '',
@@ -1030,6 +1033,18 @@ const CustomOrder = () => {
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    if (isUser && user) {
+      setFormData(prev => ({
+        ...prev,
+        customer_name: user.name || '',
+        customer_email: user.email || '',
+        customer_phone: user.phone || ''
+      }));
+      setCheckoutMode('user');
+    }
+  }, [isUser, user]);
 
   const sizeOptions = [
     { value: 'small', label: 'Small (4" x 8")', price: '$50' },
@@ -1080,6 +1095,49 @@ const CustomOrder = () => {
             Continue Browsing
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  // Show checkout mode selection for guests
+  if (!isUser && !checkoutMode) {
+    return (
+      <div className="pt-20 min-h-screen" data-testid="custom-order-page">
+        <section className="py-16 px-6 md:px-12 text-center">
+          <h1 className="font-heading text-5xl md:text-6xl mb-4">Custom Order</h1>
+          <p className="font-body text-gray-600 text-lg max-w-2xl mx-auto">
+            Commission a unique piece of art tailored to your vision
+          </p>
+        </section>
+        <section className="px-6 md:px-12 pb-24">
+          <div className="max-w-md mx-auto">
+            <Card className="border-0 shadow-lg">
+              <CardContent className="p-8">
+                <p className="font-body text-center mb-6">How would you like to proceed?</p>
+                <div className="space-y-4">
+                  <Button 
+                    className="w-full h-auto py-4 flex flex-col btn-gold"
+                    onClick={() => navigate('/register')}
+                    data-testid="custom-register"
+                  >
+                    <User size={24} className="mb-2" />
+                    <span className="font-body">Register / Login</span>
+                    <span className="font-body text-xs opacity-80">Save your info for future orders</span>
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    className="w-full h-auto py-4 flex flex-col"
+                    onClick={() => setCheckoutMode('guest')}
+                    data-testid="custom-guest"
+                  >
+                    <User size={24} className="mb-2" />
+                    <span className="font-body">Continue as Guest</span>
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
       </div>
     );
   }
