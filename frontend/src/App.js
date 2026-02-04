@@ -1005,7 +1005,7 @@ const CustomOrder = () => {
                 </div>
 
                 <div>
-                  <Label className="font-body text-sm">Phone (Optional)</Label>
+                  <Label className="font-body text-sm">Phone *</Label>
                   <Input 
                     className="mt-1"
                     value={formData.customer_phone}
