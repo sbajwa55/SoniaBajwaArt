@@ -1500,6 +1500,11 @@ const AdminDashboard = () => {
             )}
           </div>
         )}
+
+        {/* Settings Tab */}
+        {activeTab === 'settings' && (
+          <ChangePasswordForm token={token} />
+        )}
       </div>
 
       {/* Add Painting Dialog */}
