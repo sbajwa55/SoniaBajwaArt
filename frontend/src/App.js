@@ -157,6 +157,61 @@ const Navigation = () => {
   );
 };
 
+// Newsletter Component
+const Newsletter = () => {
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = async (e) => {
+    e.preventDefault();
+    if (!email) {
+      toast.error("Please enter your email");
+      return;
+    }
+    setLoading(true);
+    try {
+      await axios.post(`${API}/newsletter/subscribe`, { email, name: name || undefined });
+      setSubscribed(true);
+      toast.success("Successfully subscribed to the newsletter!");
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to subscribe");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (subscribed) {
+    return (
+      <div className="text-center py-4">
+        <p className="font-body text-white">Thank you for subscribing! You'll be the first to know about new releases.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" data-testid="newsletter-form">
+      <Input
+        type="email"
+        placeholder="Enter your email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="bg-white/10 border-white/20 text-white placeholder:text-gray-400"
+        data-testid="newsletter-email"
+      />
+      <Button 
+        type="submit" 
+        className="btn-gold whitespace-nowrap"
+        disabled={loading}
+        data-testid="newsletter-submit"
+      >
+        {loading ? 'Subscribing...' : 'Subscribe'}
+      </Button>
+    </form>
+  );
+};
+
 // Footer Component
 const Footer = () => (
   <footer className="bg-black text-white py-16">
