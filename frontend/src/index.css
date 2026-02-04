@@ -54,18 +54,19 @@ code {
     }
 }
 
-/* Custom Classes */
-.font-heading {
-    font-family: 'Playfair Display', serif;
-    letter-spacing: -0.02em;
-}
+@layer utilities {
+    .font-heading {
+        font-family: 'Playfair Display', serif;
+        letter-spacing: -0.02em;
+    }
 
-.font-body {
-    font-family: 'Manrope', sans-serif;
-}
+    .font-body {
+        font-family: 'Manrope', sans-serif;
+    }
 
-.font-accent {
-    font-family: 'Space Grotesk', sans-serif;
+    .font-accent {
+        font-family: 'Space Grotesk', sans-serif;
+    }
 }
 
 /* Gallery hover effects */
