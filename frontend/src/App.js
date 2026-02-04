@@ -2698,6 +2698,9 @@ function App() {
               <Route path="/painting/:id" element={<PaintingDetail />} />
               <Route path="/custom-order" element={<CustomOrder />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/login" element={<UserLogin />} />
+              <Route path="/register" element={<UserRegister />} />
+              <Route path="/profile" element={<UserProfile />} />
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<AdminDashboard />} />
             </Routes>
