@@ -478,6 +478,113 @@ async def unsubscribe_newsletter(email: str):
         raise HTTPException(status_code=404, detail="Email not found")
     return {"message": "Successfully unsubscribed"}
 
+# Newsletter CSV Export
+@api_router.get("/newsletter/export-csv")
+async def export_newsletter_csv(email: str = Depends(verify_token)):
+    subscribers = await db.newsletter.find({}, {"_id": 0}).to_list(1000)
+    
+    # Create CSV in memory
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Email', 'Name', 'Subscribed Date'])
+    
+    for sub in subscribers:
+        subscribed_at = sub.get('subscribed_at', '')
+        if isinstance(subscribed_at, str):
+            try:
+                subscribed_at = datetime.fromisoformat(subscribed_at).strftime('%Y-%m-%d %H:%M')
+            except:
+                pass
+        writer.writerow([sub.get('email', ''), sub.get('name', ''), subscribed_at])
+    
+    csv_content = output.getvalue()
+    output.close()
+    
+    return {
+        "csv_content": csv_content,
+        "filename": f"subscribers_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv",
+        "count": len(subscribers)
+    }
+
+# Send Daily Newsletter Email with CSV
+@api_router.post("/newsletter/send-daily-report")
+async def send_daily_newsletter_report(email: str = Depends(verify_token)):
+    try:
+        subscribers = await db.newsletter.find({}, {"_id": 0}).to_list(1000)
+        
+        # Create CSV content
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow(['Email', 'Name', 'Subscribed Date'])
+        
+        for sub in subscribers:
+            subscribed_at = sub.get('subscribed_at', '')
+            if isinstance(subscribed_at, str):
+                try:
+                    subscribed_at = datetime.fromisoformat(subscribed_at).strftime('%Y-%m-%d %H:%M')
+                except:
+                    pass
+            writer.writerow([sub.get('email', ''), sub.get('name', ''), subscribed_at])
+        
+        csv_content = output.getvalue()
+        output.close()
+        
+        # Save CSV to file (appended copy)
+        csv_filename = ROOT_DIR / 'subscribers_backup.csv'
+        with open(csv_filename, 'w') as f:
+            f.write(csv_content)
+        
+        # Send email with CSV attachment
+        html_content = f"""
+        <h2>Daily Newsletter Subscribers Report</h2>
+        <p>Hello Sonia,</p>
+        <p>Here is your daily newsletter subscribers report for <strong>{datetime.now(timezone.utc).strftime('%B %d, %Y')}</strong>.</p>
+        <p><strong>Total Subscribers:</strong> {len(subscribers)}</p>
+        <hr>
+        <h3>Subscriber List:</h3>
+        <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse;">
+            <tr style="background-color: #f0f0f0;">
+                <th>Email</th>
+                <th>Name</th>
+                <th>Subscribed Date</th>
+            </tr>
+            {''.join([f"<tr><td>{sub.get('email', '')}</td><td>{sub.get('name', '-')}</td><td>{sub.get('subscribed_at', '')[:10] if sub.get('subscribed_at') else '-'}</td></tr>" for sub in subscribers])}
+        </table>
+        <hr>
+        <p style="color: #666; font-size: 12px;">This is an automated daily report from SoniaBajwaArt.com</p>
+        """
+        
+        # Encode CSV for attachment
+        import base64
+        csv_base64 = base64.b64encode(csv_content.encode()).decode()
+        
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [CONTACT_EMAIL],
+            "subject": f"Daily Subscribers Report - {datetime.now(timezone.utc).strftime('%B %d, %Y')}",
+            "html": html_content,
+            "attachments": [
+                {
+                    "filename": f"subscribers_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv",
+                    "content": csv_base64
+                }
+            ]
+        }
+        
+        await asyncio.to_thread(resend.Emails.send, params)
+        
+        # Update last sent timestamp
+        await db.admin_settings.update_one(
+            {"key": "last_daily_report"},
+            {"$set": {"value": datetime.now(timezone.utc).isoformat()}},
+            upsert=True
+        )
+        
+        return {"message": f"Daily report sent to {CONTACT_EMAIL}", "subscribers_count": len(subscribers)}
+    except Exception as e:
+        logger.error(f"Failed to send daily report: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to send report: {str(e)}")
+
 # Reviews/Comments Routes
 @api_router.post("/reviews", response_model=PaintingReview)
 async def create_review(review: PaintingReviewCreate):
