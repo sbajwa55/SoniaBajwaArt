@@ -108,7 +108,7 @@ class CustomOrder(BaseModel):
 class CustomOrderCreate(BaseModel):
     customer_name: str
     customer_email: str
-    customer_phone: Optional[str] = None
+    customer_phone: str
     color_type: str
     size: str
     description: str
@@ -130,7 +130,7 @@ class PurchaseCreate(BaseModel):
     painting_id: str
     customer_name: str
     customer_email: str
-    customer_phone: Optional[str] = None
+    customer_phone: str
 
 class AdminLogin(BaseModel):
     email: str
