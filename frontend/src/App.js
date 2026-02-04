@@ -216,6 +216,15 @@ const Newsletter = () => {
 const Footer = () => (
   <footer className="bg-black text-white py-16">
     <div className="max-w-7xl mx-auto px-6 md:px-12">
+      {/* Newsletter Section */}
+      <div className="text-center mb-12 pb-12 border-b border-gray-800">
+        <h3 className="font-heading text-2xl mb-3">Stay Updated</h3>
+        <p className="font-body text-gray-400 text-sm mb-6 max-w-lg mx-auto">
+          Subscribe to get notified about new art releases, exclusive offers, and upcoming exhibitions.
+        </p>
+        <Newsletter />
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
         <div>
           <h3 className="font-heading text-2xl mb-4">Sonia Bajwa Art</h3>
