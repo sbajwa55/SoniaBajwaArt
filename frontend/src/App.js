@@ -576,9 +576,20 @@ const PaintingDetail = () => {
     customer_email: '',
     customer_phone: ''
   });
+  
+  // Reviews state
+  const [reviews, setReviews] = useState([]);
+  const [reviewStats, setReviewStats] = useState({ average_rating: 0, total_reviews: 0 });
+  const [newReview, setNewReview] = useState({
+    reviewer_name: '',
+    rating: 0,
+    comment: ''
+  });
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   useEffect(() => {
     fetchPainting();
+    fetchReviews();
   }, [id]);
 
   const fetchPainting = async () => {
@@ -590,6 +601,48 @@ const PaintingDetail = () => {
       navigate('/gallery');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchReviews = async () => {
+    try {
+      const [reviewsRes, statsRes] = await Promise.all([
+        axios.get(`${API}/reviews/${id}`),
+        axios.get(`${API}/reviews/${id}/stats`)
+      ]);
+      setReviews(reviewsRes.data);
+      setReviewStats(statsRes.data);
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+    }
+  };
+
+  const handleSubmitReview = async (e) => {
+    e.preventDefault();
+    if (newReview.rating === 0) {
+      toast.error("Please select a star rating");
+      return;
+    }
+    if (!newReview.comment.trim()) {
+      toast.error("Please write a comment");
+      return;
+    }
+
+    setSubmittingReview(true);
+    try {
+      await axios.post(`${API}/reviews`, {
+        painting_id: id,
+        reviewer_name: newReview.reviewer_name || "Anonymous",
+        rating: newReview.rating,
+        comment: newReview.comment
+      });
+      toast.success("Review submitted successfully!");
+      setNewReview({ reviewer_name: '', rating: 0, comment: '' });
+      fetchReviews();
+    } catch (error) {
+      toast.error("Failed to submit review");
+    } finally {
+      setSubmittingReview(false);
     }
   };
 
