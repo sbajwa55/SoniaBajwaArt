@@ -26,8 +26,10 @@ const AuthContext = createContext(null);
 const useAuth = () => useContext(AuthContext);
 
 const AuthProvider = ({ children }) => {
-  const [token, setToken] = useState(localStorage.getItem('adminToken'));
+  const [token, setToken] = useState(localStorage.getItem('authToken'));
   const [isAdmin, setIsAdmin] = useState(false);
+  const [user, setUser] = useState(null);
+  const [isUser, setIsUser] = useState(false);
 
   useEffect(() => {
     if (token) {
@@ -37,29 +39,61 @@ const AuthProvider = ({ children }) => {
 
   const verifyToken = async () => {
     try {
-      await axios.get(`${API}/auth/verify`, {
+      const response = await axios.get(`${API}/users/profile`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setIsAdmin(true);
+      if (response.data.is_admin) {
+        setIsAdmin(true);
+        setIsUser(false);
+        setUser(null);
+      } else {
+        setUser(response.data);
+        setIsUser(true);
+        setIsAdmin(false);
+      }
     } catch {
-      logout();
+      // Try admin verify
+      try {
+        await axios.get(`${API}/auth/verify`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setIsAdmin(true);
+      } catch {
+        logout();
+      }
     }
   };
 
-  const login = (newToken) => {
-    localStorage.setItem('adminToken', newToken);
+  const loginAdmin = (newToken) => {
+    localStorage.setItem('authToken', newToken);
     setToken(newToken);
     setIsAdmin(true);
+    setIsUser(false);
+    setUser(null);
   };
 
-  const logout = () => {
-    localStorage.removeItem('adminToken');
-    setToken(null);
+  const loginUser = (newToken, userData) => {
+    localStorage.setItem('authToken', newToken);
+    setToken(newToken);
+    setUser(userData);
+    setIsUser(true);
     setIsAdmin(false);
   };
 
+  const logout = () => {
+    localStorage.removeItem('authToken');
+    setToken(null);
+    setIsAdmin(false);
+    setIsUser(false);
+    setUser(null);
+  };
+
+  const updateUser = (userData) => {
+    setUser(userData);
+  };
+
   return (
-    <AuthContext.Provider value={{ token, isAdmin, login, logout }}>
+    <AuthContext.Provider value={{ token, isAdmin, isUser, user, loginAdmin, loginUser, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
