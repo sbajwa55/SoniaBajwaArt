@@ -117,6 +117,18 @@ class AdminLogin(BaseModel):
     email: str
     password: str
 
+class NewsletterSubscriber(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    email: str
+    name: Optional[str] = None
+    subscribed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class NewsletterSubscribe(BaseModel):
+    email: str
+    name: Optional[str] = None
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
@@ -315,6 +327,35 @@ async def get_contact_info():
         "phone": "724-272-8378",
         "address": "334 Green Fields Drive, Cranberry Township, PA 16066"
     }
+
+# Newsletter Routes
+@api_router.post("/newsletter/subscribe", response_model=NewsletterSubscriber)
+async def subscribe_newsletter(subscriber: NewsletterSubscribe):
+    # Check if already subscribed
+    existing = await db.newsletter.find_one({"email": subscriber.email.lower()}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already subscribed")
+    
+    subscriber_obj = NewsletterSubscriber(email=subscriber.email.lower(), name=subscriber.name)
+    doc = subscriber_obj.model_dump()
+    doc['subscribed_at'] = doc['subscribed_at'].isoformat()
+    await db.newsletter.insert_one(doc)
+    return subscriber_obj
+
+@api_router.get("/newsletter/subscribers", response_model=List[NewsletterSubscriber])
+async def get_newsletter_subscribers(email: str = Depends(verify_token)):
+    subscribers = await db.newsletter.find({}, {"_id": 0}).to_list(1000)
+    for s in subscribers:
+        if isinstance(s.get('subscribed_at'), str):
+            s['subscribed_at'] = datetime.fromisoformat(s['subscribed_at'])
+    return subscribers
+
+@api_router.delete("/newsletter/unsubscribe")
+async def unsubscribe_newsletter(email: str):
+    result = await db.newsletter.delete_one({"email": email.lower()})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Email not found")
+    return {"message": "Successfully unsubscribed"}
 
 # Seed Data Route
 @api_router.post("/seed")
