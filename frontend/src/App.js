@@ -1087,6 +1087,36 @@ const CustomOrder = () => {
 
 // Contact Page
 const Contact = () => {
+  const [showContactForm, setShowContactForm] = useState(false);
+  const [contactForm, setContactForm] = useState({
+    name: '',
+    email: '',
+    subject: '',
+    message: ''
+  });
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const handleSendEmail = async (e) => {
+    e.preventDefault();
+    if (!contactForm.name || !contactForm.email || !contactForm.subject || !contactForm.message) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    setSending(true);
+    try {
+      await axios.post(`${API}/contact/send`, contactForm);
+      toast.success("Message sent successfully!");
+      setSent(true);
+      setContactForm({ name: '', email: '', subject: '', message: '' });
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to send message");
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <div className="pt-20 min-h-screen" data-testid="contact-page">
       <section className="py-16 px-6 md:px-12 text-center">
@@ -1096,18 +1126,23 @@ const Contact = () => {
         </p>
       </section>
 
-      <section className="px-6 md:px-12 pb-24">
+      <section className="px-6 md:px-12 pb-12">
         <div className="max-w-4xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="text-center p-8 hover:shadow-lg transition-shadow">
+            <Card 
+              className="text-center p-8 hover:shadow-lg transition-shadow cursor-pointer"
+              onClick={() => setShowContactForm(true)}
+              data-testid="email-card"
+            >
               <CardContent className="pt-6">
                 <div className="w-16 h-16 bg-black text-white rounded-full flex items-center justify-center mx-auto mb-4">
                   <Mail size={24} />
                 </div>
                 <h3 className="font-heading text-xl mb-2">Email</h3>
-                <a href="mailto:bajwahomegoods@gmail.com" className="font-body text-gray-600 hover:text-black" data-testid="contact-email">
+                <p className="font-body text-gray-600" data-testid="contact-email">
                   bajwahomegoods@gmail.com
-                </a>
+                </p>
+                <p className="font-body text-sm text-blue-600 mt-2">Click to send message</p>
               </CardContent>
             </Card>
 
@@ -1136,6 +1171,84 @@ const Contact = () => {
               </CardContent>
             </Card>
           </div>
+        </div>
+      </section>
+
+      {/* Contact Form Section */}
+      <section className="px-6 md:px-12 pb-24">
+        <div className="max-w-2xl mx-auto">
+          <Card className="border-0 shadow-lg">
+            <CardHeader className="text-center">
+              <CardTitle className="font-heading text-2xl">Send a Message</CardTitle>
+              <p className="font-body text-gray-500 text-sm">Fill out the form below and we'll get back to you soon</p>
+            </CardHeader>
+            <CardContent>
+              {sent ? (
+                <div className="text-center py-8">
+                  <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <Mail className="text-green-600" size={32} />
+                  </div>
+                  <h3 className="font-heading text-xl mb-2">Message Sent!</h3>
+                  <p className="font-body text-gray-600 mb-4">Thank you for reaching out. We'll respond within 24-48 hours.</p>
+                  <Button onClick={() => setSent(false)} variant="outline">Send Another Message</Button>
+                </div>
+              ) : (
+                <form onSubmit={handleSendEmail} className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <Label className="font-body text-sm">Your Name *</Label>
+                      <Input
+                        className="mt-1"
+                        value={contactForm.name}
+                        onChange={(e) => setContactForm({...contactForm, name: e.target.value})}
+                        placeholder="John Doe"
+                        data-testid="contact-form-name"
+                      />
+                    </div>
+                    <div>
+                      <Label className="font-body text-sm">Your Email *</Label>
+                      <Input
+                        type="email"
+                        className="mt-1"
+                        value={contactForm.email}
+                        onChange={(e) => setContactForm({...contactForm, email: e.target.value})}
+                        placeholder="john@example.com"
+                        data-testid="contact-form-email"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label className="font-body text-sm">Subject *</Label>
+                    <Input
+                      className="mt-1"
+                      value={contactForm.subject}
+                      onChange={(e) => setContactForm({...contactForm, subject: e.target.value})}
+                      placeholder="Question about a painting"
+                      data-testid="contact-form-subject"
+                    />
+                  </div>
+                  <div>
+                    <Label className="font-body text-sm">Message *</Label>
+                    <Textarea
+                      className="mt-1 min-h-[150px]"
+                      value={contactForm.message}
+                      onChange={(e) => setContactForm({...contactForm, message: e.target.value})}
+                      placeholder="Write your message here..."
+                      data-testid="contact-form-message"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full btn-gold font-body py-6"
+                    disabled={sending}
+                    data-testid="contact-form-submit"
+                  >
+                    {sending ? 'Sending...' : 'Send Message'}
+                  </Button>
+                </form>
+              )}
+            </CardContent>
+          </Card>
         </div>
       </section>
     </div>
