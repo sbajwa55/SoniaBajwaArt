@@ -897,13 +897,18 @@ const PaintingDetail = () => {
                   data-testid="purchase-phone"
                 />
               </div>
-            </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowPurchase(false)}>Cancel</Button>
-            <Button className="btn-gold" onClick={handlePurchase} data-testid="confirm-purchase-btn">
-              Proceed to Payment
-            </Button>
+            {(isUser || checkoutMode === 'guest') && (
+              <>
+                <Button variant="outline" onClick={() => setShowPurchase(false)}>Cancel</Button>
+                <Button className="btn-gold" onClick={handlePurchase} data-testid="confirm-purchase-btn">
+                  Proceed to Payment
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
