@@ -157,6 +157,37 @@ const Navigation = () => {
   );
 };
 
+// Star Rating Component
+const StarRating = ({ rating, onRate, readonly = false, size = 20 }) => {
+  const [hovered, setHovered] = useState(0);
+  
+  return (
+    <div className="flex gap-1" data-testid="star-rating">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button
+          key={star}
+          type="button"
+          disabled={readonly}
+          className={`${readonly ? 'cursor-default' : 'cursor-pointer hover:scale-110'} transition-transform`}
+          onClick={() => !readonly && onRate && onRate(star)}
+          onMouseEnter={() => !readonly && setHovered(star)}
+          onMouseLeave={() => !readonly && setHovered(0)}
+          data-testid={`star-${star}`}
+        >
+          <Star
+            size={size}
+            className={`${
+              (hovered || rating) >= star
+                ? 'fill-yellow-400 text-yellow-400'
+                : 'text-gray-300'
+            } transition-colors`}
+          />
+        </button>
+      ))}
+    </div>
+  );
+};
+
 // Newsletter Component
 const Newsletter = () => {
   const [email, setEmail] = useState('');
