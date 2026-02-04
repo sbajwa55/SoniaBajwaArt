@@ -3,7 +3,7 @@ import "@/App.css";
 import { BrowserRouter, Routes, Route, Link, useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import { Toaster, toast } from "sonner";
-import { Menu, X, Phone, Mail, MapPin, ShoppingCart, User, LogOut, Palette, Image, Edit, Trash2, Plus, Package, Home as HomeIcon } from "lucide-react";
+import { Menu, X, Phone, Mail, MapPin, ShoppingCart, User, LogOut, Palette, Image, Edit, Trash2, Plus, Package, Home as HomeIcon, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
