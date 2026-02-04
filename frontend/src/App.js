@@ -1317,6 +1317,416 @@ const Contact = () => {
   );
 };
 
+// User Login Page
+const UserLogin = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const { loginUser, isUser } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isUser) {
+      navigate('/profile');
+    }
+  }, [isUser, navigate]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      const response = await axios.post(`${API}/users/login`, { email, password });
+      loginUser(response.data.access_token, response.data.user);
+      toast.success("Welcome back!");
+      navigate('/');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Invalid credentials");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="pt-20 min-h-screen flex items-center justify-center px-6" data-testid="user-login-page">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="font-heading text-3xl">Welcome Back</CardTitle>
+          <p className="font-body text-gray-500 text-sm mt-2">Login to your account</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <Label className="font-body text-sm">Email</Label>
+              <Input 
+                type="email"
+                className="mt-1"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="your@email.com"
+                data-testid="user-email"
+              />
+            </div>
+            <div>
+              <Label className="font-body text-sm">Password</Label>
+              <Input 
+                type="password"
+                className="mt-1"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                data-testid="user-password"
+              />
+            </div>
+            <Button 
+              type="submit" 
+              className="w-full font-body"
+              disabled={loading}
+              data-testid="user-login-btn"
+            >
+              {loading ? 'Logging in...' : 'Login'}
+            </Button>
+          </form>
+          <div className="mt-6 text-center">
+            <p className="font-body text-sm text-gray-600">
+              Don't have an account? <Link to="/register" className="text-black underline">Register</Link>
+            </p>
+            <p className="font-body text-xs text-gray-400 mt-4">
+              <Link to="/admin/login" className="hover:text-black">Admin Login</Link>
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// User Register Page
+const UserRegister = () => {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    phone: '',
+    address: '',
+    other: ''
+  });
+  const [loading, setLoading] = useState(false);
+  const { loginUser, isUser } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isUser) {
+      navigate('/profile');
+    }
+  }, [isUser, navigate]);
+
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    
+    if (!formData.name || !formData.email || !formData.password) {
+      toast.error("Please fill in name, email, and password");
+      return;
+    }
+    
+    if (formData.password.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+    
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await axios.post(`${API}/users/register`, {
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
+        phone: formData.phone || null,
+        address: formData.address || null,
+        other: formData.other || null
+      });
+      
+      // Auto-login after registration
+      const loginRes = await axios.post(`${API}/users/login`, {
+        email: formData.email,
+        password: formData.password
+      });
+      loginUser(loginRes.data.access_token, loginRes.data.user);
+      toast.success("Account created successfully!");
+      navigate('/');
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Registration failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="pt-20 min-h-screen flex items-center justify-center px-6 py-12" data-testid="user-register-page">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <CardTitle className="font-heading text-3xl">Create Account</CardTitle>
+          <p className="font-body text-gray-500 text-sm mt-2">Join to save your info for faster checkout</p>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleRegister} className="space-y-4">
+            <div>
+              <Label className="font-body text-sm">Name *</Label>
+              <Input 
+                className="mt-1"
+                value={formData.name}
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
+                placeholder="Your full name"
+                data-testid="register-name"
+              />
+            </div>
+            <div>
+              <Label className="font-body text-sm">Email *</Label>
+              <Input 
+                type="email"
+                className="mt-1"
+                value={formData.email}
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
+                placeholder="your@email.com"
+                data-testid="register-email"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="font-body text-sm">Password *</Label>
+                <Input 
+                  type="password"
+                  className="mt-1"
+                  value={formData.password}
+                  onChange={(e) => setFormData({...formData, password: e.target.value})}
+                  placeholder="Min 6 chars"
+                  data-testid="register-password"
+                />
+              </div>
+              <div>
+                <Label className="font-body text-sm">Confirm *</Label>
+                <Input 
+                  type="password"
+                  className="mt-1"
+                  value={formData.confirmPassword}
+                  onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
+                  placeholder="Confirm"
+                  data-testid="register-confirm"
+                />
+              </div>
+            </div>
+            
+            <div className="border-t pt-4 mt-4">
+              <p className="font-body text-xs text-gray-500 mb-3">Optional - can be added later in profile</p>
+              <div>
+                <Label className="font-body text-sm">Phone</Label>
+                <Input 
+                  className="mt-1"
+                  value={formData.phone}
+                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                  placeholder="Your phone number"
+                  data-testid="register-phone"
+                />
+              </div>
+              <div className="mt-3">
+                <Label className="font-body text-sm">Address</Label>
+                <Input 
+                  className="mt-1"
+                  value={formData.address}
+                  onChange={(e) => setFormData({...formData, address: e.target.value})}
+                  placeholder="Shipping address"
+                  data-testid="register-address"
+                />
+              </div>
+              <div className="mt-3">
+                <Label className="font-body text-sm">Other Info</Label>
+                <Input 
+                  className="mt-1"
+                  value={formData.other}
+                  onChange={(e) => setFormData({...formData, other: e.target.value})}
+                  placeholder="Any other info"
+                  data-testid="register-other"
+                />
+              </div>
+            </div>
+
+            <Button 
+              type="submit" 
+              className="w-full font-body btn-gold"
+              disabled={loading}
+              data-testid="register-btn"
+            >
+              {loading ? 'Creating Account...' : 'Create Account'}
+            </Button>
+          </form>
+          <div className="mt-6 text-center">
+            <p className="font-body text-sm text-gray-600">
+              Already have an account? <Link to="/login" className="text-black underline">Login</Link>
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+// User Profile Page
+const UserProfile = () => {
+  const { user, token, isUser, updateUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    address: '',
+    other: ''
+  });
+
+  useEffect(() => {
+    if (!isUser) {
+      navigate('/login');
+      return;
+    }
+    if (user) {
+      setFormData({
+        name: user.name || '',
+        phone: user.phone || '',
+        address: user.address || '',
+        other: user.other || ''
+      });
+    }
+  }, [isUser, user, navigate]);
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      const response = await axios.put(`${API}/users/profile`, formData, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      updateUser(response.data);
+      toast.success("Profile updated!");
+      setEditing(false);
+    } catch (error) {
+      toast.error("Failed to update profile");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!user) return null;
+
+  return (
+    <div className="pt-20 min-h-screen px-6 py-12" data-testid="user-profile-page">
+      <div className="max-w-2xl mx-auto">
+        <h1 className="font-heading text-4xl mb-8">My Profile</h1>
+        
+        <Card>
+          <CardContent className="p-6">
+            {editing ? (
+              <div className="space-y-4">
+                <div>
+                  <Label className="font-body text-sm">Name</Label>
+                  <Input 
+                    className="mt-1"
+                    value={formData.name}
+                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    data-testid="profile-name"
+                  />
+                </div>
+                <div>
+                  <Label className="font-body text-sm">Email</Label>
+                  <Input 
+                    className="mt-1"
+                    value={user.email}
+                    disabled
+                    data-testid="profile-email"
+                  />
+                  <p className="font-body text-xs text-gray-400 mt-1">Email cannot be changed</p>
+                </div>
+                <div>
+                  <Label className="font-body text-sm">Phone</Label>
+                  <Input 
+                    className="mt-1"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                    placeholder="Your phone number"
+                    data-testid="profile-phone"
+                  />
+                </div>
+                <div>
+                  <Label className="font-body text-sm">Address</Label>
+                  <Input 
+                    className="mt-1"
+                    value={formData.address}
+                    onChange={(e) => setFormData({...formData, address: e.target.value})}
+                    placeholder="Shipping address"
+                    data-testid="profile-address"
+                  />
+                </div>
+                <div>
+                  <Label className="font-body text-sm">Other Info</Label>
+                  <Input 
+                    className="mt-1"
+                    value={formData.other}
+                    onChange={(e) => setFormData({...formData, other: e.target.value})}
+                    placeholder="Any other info"
+                    data-testid="profile-other"
+                  />
+                </div>
+                <div className="flex gap-3 pt-4">
+                  <Button onClick={handleSave} disabled={loading} data-testid="save-profile-btn">
+                    {loading ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                  <Button variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-body text-sm text-gray-500">Name</p>
+                    <p className="font-body text-lg">{user.name}</p>
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setEditing(true)} data-testid="edit-profile-btn">
+                    <Edit size={14} className="mr-2" /> Edit
+                  </Button>
+                </div>
+                <div>
+                  <p className="font-body text-sm text-gray-500">Email</p>
+                  <p className="font-body text-lg">{user.email}</p>
+                </div>
+                <div>
+                  <p className="font-body text-sm text-gray-500">Phone</p>
+                  <p className="font-body text-lg">{user.phone || <span className="text-gray-400 italic">Not provided</span>}</p>
+                </div>
+                <div>
+                  <p className="font-body text-sm text-gray-500">Address</p>
+                  <p className="font-body text-lg">{user.address || <span className="text-gray-400 italic">Not provided</span>}</p>
+                </div>
+                <div>
+                  <p className="font-body text-sm text-gray-500">Other Info</p>
+                  <p className="font-body text-lg">{user.other || <span className="text-gray-400 italic">Not provided</span>}</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="mt-6 text-center">
+          <Button variant="outline" className="text-red-600 border-red-600 hover:bg-red-50" onClick={logout}>
+            <LogOut size={16} className="mr-2" /> Logout
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Admin Login Page
 const AdminLogin = () => {
   const [email, setEmail] = useState('');
