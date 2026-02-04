@@ -1329,6 +1329,114 @@ const AdminLogin = () => {
   );
 };
 
+// Newsletter Tab Component
+const NewsletterTab = ({ token, subscribers }) => {
+  const [downloading, setDownloading] = useState(false);
+  const [sendingReport, setSendingReport] = useState(false);
+
+  const handleDownloadCSV = async () => {
+    setDownloading(true);
+    try {
+      const response = await axios.get(`${API}/newsletter/export-csv`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      
+      // Create and download file
+      const blob = new Blob([response.data.csv_content], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = response.data.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success(`Downloaded ${response.data.count} subscribers`);
+    } catch (error) {
+      toast.error("Failed to download CSV");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const handleSendDailyReport = async () => {
+    setSendingReport(true);
+    try {
+      const response = await axios.post(`${API}/newsletter/send-daily-report`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      toast.success(response.data.message);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to send report");
+    } finally {
+      setSendingReport(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+        <p className="font-body text-gray-600">{subscribers.length} subscribers</p>
+        <div className="flex gap-3">
+          <Button 
+            variant="outline" 
+            onClick={handleDownloadCSV}
+            disabled={downloading || subscribers.length === 0}
+            data-testid="download-csv-btn"
+          >
+            <Download size={16} className="mr-2" />
+            {downloading ? 'Downloading...' : 'Download CSV'}
+          </Button>
+          <Button 
+            onClick={handleSendDailyReport}
+            disabled={sendingReport || subscribers.length === 0}
+            data-testid="send-report-btn"
+          >
+            <Send size={16} className="mr-2" />
+            {sendingReport ? 'Sending...' : 'Send Report Now'}
+          </Button>
+        </div>
+      </div>
+      
+      <Card className="p-4 bg-blue-50 border-blue-200">
+        <p className="font-body text-sm text-blue-800">
+          <strong>Automated Daily Reports:</strong> A CSV file with all subscribers is automatically emailed to bajwahomegoods@gmail.com every 24 hours.
+        </p>
+      </Card>
+
+      {subscribers.length === 0 ? (
+        <p className="font-body text-gray-500 text-center py-12">No newsletter subscribers yet</p>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b">
+                <tr>
+                  <th className="text-left font-body text-sm font-semibold p-4">Email</th>
+                  <th className="text-left font-body text-sm font-semibold p-4">Name</th>
+                  <th className="text-left font-body text-sm font-semibold p-4">Subscribed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subscribers.map((sub) => (
+                  <tr key={sub.id} className="border-b hover:bg-gray-50">
+                    <td className="p-4 font-body text-sm">{sub.email}</td>
+                    <td className="p-4 font-body text-sm text-gray-500">{sub.name || '-'}</td>
+                    <td className="p-4 font-body text-sm text-gray-500">
+                      {new Date(sub.subscribed_at).toLocaleDateString()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+};
+
 // Add Painting Form Component with File Upload
 const AddPaintingForm = ({ token, onSuccess, onCancel }) => {
   const [imageSource, setImageSource] = useState('url'); // 'url' or 'upload'
