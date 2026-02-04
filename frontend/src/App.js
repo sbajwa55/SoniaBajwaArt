@@ -1554,14 +1554,6 @@ const AdminDashboard = () => {
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [selectedPainting, setSelectedPainting] = useState(null);
-  const [newPainting, setNewPainting] = useState({
-    title: '',
-    description: '',
-    category: 'Oil',
-    image_url: '',
-    price: 0,
-    is_available: true
-  });
 
   useEffect(() => {
     if (!isAdmin) {
@@ -1588,16 +1580,6 @@ const AdminDashboard = () => {
       toast.error("Failed to load data");
     }
   };
-
-  const handleAddPainting = async () => {
-    try {
-      await axios.post(`${API}/paintings`, newPainting, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      toast.success("Painting added successfully");
-      setShowAddDialog(false);
-      setNewPainting({ title: '', description: '', category: 'Oil', image_url: '', price: 0, is_available: true });
-      fetchData();
     } catch (error) {
       toast.error("Failed to add painting");
     }
