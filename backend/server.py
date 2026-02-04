@@ -260,6 +260,83 @@ async def admin_login(login: AdminLogin):
 async def verify_auth(email: str = Depends(verify_token)):
     return {"email": email, "verified": True}
 
+# User Registration & Login
+@api_router.post("/users/register", response_model=UserProfile)
+async def register_user(user: UserRegister):
+    # Check if email already exists
+    existing = await db.users.find_one({"email": user.email.lower()}, {"_id": 0})
+    if existing:
+        raise HTTPException(status_code=400, detail="Email already registered")
+    
+    # Hash password
+    password_hash = bcrypt.hashpw(user.password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    # Create user profile
+    user_profile = UserProfile(
+        name=user.name,
+        email=user.email.lower(),
+        phone=user.phone,
+        address=user.address,
+        other=user.other
+    )
+    
+    # Store user with password
+    doc = user_profile.model_dump()
+    doc['password_hash'] = password_hash
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.users.insert_one(doc)
+    
+    return user_profile
+
+@api_router.post("/users/login")
+async def login_user(login: UserLogin):
+    user = await db.users.find_one({"email": login.email.lower()}, {"_id": 0})
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    if not bcrypt.checkpw(login.password.encode('utf-8'), user['password_hash'].encode('utf-8')):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    
+    token = create_token(user['email'])
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": {
+            "id": user['id'],
+            "name": user['name'],
+            "email": user['email'],
+            "phone": user.get('phone'),
+            "address": user.get('address'),
+            "other": user.get('other')
+        }
+    }
+
+@api_router.get("/users/profile")
+async def get_user_profile(email: str = Depends(verify_token)):
+    user = await db.users.find_one({"email": email.lower()}, {"_id": 0, "password_hash": 0})
+    if not user:
+        # Check if it's admin
+        if email == ADMIN_EMAIL:
+            return {"email": email, "is_admin": True}
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if isinstance(user.get('created_at'), str):
+        user['created_at'] = datetime.fromisoformat(user['created_at'])
+    return user
+
+@api_router.put("/users/profile")
+async def update_user_profile(update: UserProfileUpdate, email: str = Depends(verify_token)):
+    update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
+    
+    result = await db.users.update_one({"email": email.lower()}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    user = await db.users.find_one({"email": email.lower()}, {"_id": 0, "password_hash": 0})
+    return user
+
 @api_router.post("/auth/change-password")
 async def change_password(data: ChangePassword, email: str = Depends(verify_token)):
     global ADMIN_PASSWORD_HASH
