@@ -81,3 +81,11 @@ Build a website for Sonia Bajwa with domain name SoniaBajwaArt.com, where she ca
 - Backend API: /api/newsletter/subscribe (POST), /api/newsletter/subscribers (GET - admin only)
 - Admin dashboard now has Newsletter tab to view all subscribers
 - Duplicate email prevention implemented
+
+## Update - Jan 2026 (Reviews & Rating Feature)
+- Added star rating system (1-5 stars, ***** being best)
+- Visitors can leave reviews with name (or Anonymous) and comment
+- Reviews show date added alongside reviewer info
+- Average rating displayed at top of reviews section
+- Backend API: /api/reviews (POST), /api/reviews/{painting_id} (GET), /api/reviews/{painting_id}/stats (GET)
+- Admin can delete reviews via API
