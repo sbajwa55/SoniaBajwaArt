@@ -143,10 +143,24 @@ const Navigation = () => {
                   <LogOut size={16} className="mr-2" /> Logout
                 </Button>
               </div>
+            ) : isUser ? (
+              <div className="flex items-center gap-4">
+                <Link to="/profile" className="nav-link font-body text-sm uppercase tracking-wide text-gray-600 hover:text-black" data-testid="nav-profile">
+                  {user?.name || 'Profile'}
+                </Link>
+                <Button variant="outline" size="sm" onClick={logout} data-testid="logout-btn">
+                  <LogOut size={16} className="mr-2" /> Logout
+                </Button>
+              </div>
             ) : (
-              <Link to="/admin/login" className="nav-link font-body text-sm uppercase tracking-wide text-gray-600 hover:text-black" data-testid="nav-login">
-                <User size={18} />
-              </Link>
+              <div className="flex items-center gap-4">
+                <Link to="/login" className="nav-link font-body text-sm uppercase tracking-wide text-gray-600 hover:text-black" data-testid="nav-login">
+                  Login
+                </Link>
+                <Link to="/register" data-testid="nav-register">
+                  <Button size="sm" className="font-body">Register</Button>
+                </Link>
+              </div>
             )}
           </div>
 
@@ -179,10 +193,24 @@ const Navigation = () => {
                   Logout
                 </button>
               </>
+            ) : isUser ? (
+              <>
+                <Link to="/profile" className="block py-3 font-body text-base" onClick={() => setIsOpen(false)}>
+                  My Profile
+                </Link>
+                <button onClick={() => { logout(); setIsOpen(false); }} className="block py-3 font-body text-base text-red-600">
+                  Logout
+                </button>
+              </>
             ) : (
-              <Link to="/admin/login" className="block py-3 font-body text-base" onClick={() => setIsOpen(false)}>
-                Admin Login
-              </Link>
+              <>
+                <Link to="/login" className="block py-3 font-body text-base" onClick={() => setIsOpen(false)}>
+                  Login
+                </Link>
+                <Link to="/register" className="block py-3 font-body text-base font-semibold" onClick={() => setIsOpen(false)}>
+                  Register
+                </Link>
+              </>
             )}
           </div>
         )}
