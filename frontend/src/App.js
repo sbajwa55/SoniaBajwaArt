@@ -1732,7 +1732,7 @@ const AdminLogin = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login, isAdmin } = useAuth();
+  const { loginAdmin, isAdmin } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -1746,7 +1746,7 @@ const AdminLogin = () => {
     setLoading(true);
     try {
       const response = await axios.post(`${API}/auth/login`, { email, password });
-      login(response.data.access_token);
+      loginAdmin(response.data.access_token);
       toast.success("Login successful");
       navigate('/admin');
     } catch (error) {
