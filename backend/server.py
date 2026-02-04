@@ -149,6 +149,10 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
+class ChangePassword(BaseModel):
+    current_password: str
+    new_password: str
+
 # ==================== Auth Helpers ====================
 
 def create_token(email: str) -> str:
@@ -201,6 +205,30 @@ async def admin_login(login: AdminLogin):
 @api_router.get("/auth/verify")
 async def verify_auth(email: str = Depends(verify_token)):
     return {"email": email, "verified": True}
+
+@api_router.post("/auth/change-password")
+async def change_password(data: ChangePassword, email: str = Depends(verify_token)):
+    global ADMIN_PASSWORD_HASH
+    
+    # Verify current password
+    if not bcrypt.checkpw(data.current_password.encode('utf-8'), ADMIN_PASSWORD_HASH.encode('utf-8')):
+        raise HTTPException(status_code=401, detail="Current password is incorrect")
+    
+    # Validate new password
+    if len(data.new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters")
+    
+    # Hash and store new password
+    ADMIN_PASSWORD_HASH = bcrypt.hashpw(data.new_password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    
+    # Also save to database for persistence
+    await db.admin_settings.update_one(
+        {"key": "admin_password_hash"},
+        {"$set": {"value": ADMIN_PASSWORD_HASH}},
+        upsert=True
+    )
+    
+    return {"message": "Password changed successfully"}
 
 # Painting Routes
 @api_router.get("/paintings", response_model=List[Painting])
