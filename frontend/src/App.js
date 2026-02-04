@@ -1058,9 +1058,12 @@ const CustomOrder = () => {
                   />
                 </div>
 
-                <div className="bg-gray-50 p-4 rounded-sm">
+                <div className="bg-gray-50 p-4 rounded-sm space-y-2">
                   <p className="font-body text-sm text-gray-600">
                     <strong>Pricing:</strong> Small (4"x8") - $50 | Medium (12"x12") - $100 | Large (24"x36") - $150
+                  </p>
+                  <p className="font-body text-sm text-gray-600">
+                    <strong>Framing:</strong> Professional framing is available with extra charges depending upon the design of frame.
                   </p>
                 </div>
 
