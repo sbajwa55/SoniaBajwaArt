@@ -813,7 +813,7 @@ const PaintingDetail = () => {
       </div>
 
       {/* Purchase Dialog */}
-      <Dialog open={showPurchase} onOpenChange={setShowPurchase}>
+      <Dialog open={showPurchase} onOpenChange={(open) => { setShowPurchase(open); if (!open) setCheckoutMode(isUser ? 'user' : null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">Complete Your Purchase</DialogTitle>
@@ -828,26 +828,63 @@ const PaintingDetail = () => {
                 <p className="font-accent text-xl font-semibold">${painting.price.toFixed(2)}</p>
               </div>
             </div>
-            <div className="space-y-4">
-              <div>
-                <Label className="font-body text-sm">Full Name *</Label>
-                <Input 
-                  className="mt-1"
-                  value={formData.customer_name}
-                  onChange={(e) => setFormData({...formData, customer_name: e.target.value})}
-                  placeholder="Your full name"
-                  data-testid="purchase-name"
-                />
+
+            {/* Checkout Mode Selection */}
+            {!isUser && !checkoutMode && (
+              <div className="space-y-3">
+                <p className="font-body text-sm text-gray-600 text-center">How would you like to checkout?</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button 
+                    variant="outline" 
+                    className="h-auto py-4 flex flex-col"
+                    onClick={() => setCheckoutMode('guest')}
+                    data-testid="checkout-guest"
+                  >
+                    <User size={24} className="mb-2" />
+                    <span className="font-body text-sm">Guest Checkout</span>
+                  </Button>
+                  <Button 
+                    className="h-auto py-4 flex flex-col"
+                    onClick={() => navigate('/login')}
+                    data-testid="checkout-login"
+                  >
+                    <User size={24} className="mb-2" />
+                    <span className="font-body text-sm">Login / Register</span>
+                  </Button>
+                </div>
+                <p className="font-body text-xs text-gray-400 text-center">
+                  Register to save your info for faster checkout next time
+                </p>
               </div>
-              <div>
-                <Label className="font-body text-sm">Email *</Label>
-                <Input 
-                  type="email"
-                  className="mt-1"
-                  value={formData.customer_email}
-                  onChange={(e) => setFormData({...formData, customer_email: e.target.value})}
-                  placeholder="your@email.com"
-                  data-testid="purchase-email"
+            )}
+
+            {/* Checkout Form */}
+            {(isUser || checkoutMode === 'guest') && (
+              <div className="space-y-4">
+                {isUser && (
+                  <div className="p-3 bg-green-50 rounded-sm">
+                    <p className="font-body text-sm text-green-800">Logged in as {user?.name}</p>
+                  </div>
+                )}
+                <div>
+                  <Label className="font-body text-sm">Full Name *</Label>
+                  <Input 
+                    className="mt-1"
+                    value={formData.customer_name}
+                    onChange={(e) => setFormData({...formData, customer_name: e.target.value})}
+                    placeholder="Your full name"
+                    data-testid="purchase-name"
+                  />
+                </div>
+                <div>
+                  <Label className="font-body text-sm">Email *</Label>
+                  <Input 
+                    type="email"
+                    className="mt-1"
+                    value={formData.customer_email}
+                    onChange={(e) => setFormData({...formData, customer_email: e.target.value})}
+                    placeholder="your@email.com"
+                    data-testid="purchase-email"
                 />
               </div>
               <div>
