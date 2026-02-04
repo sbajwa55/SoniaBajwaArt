@@ -630,9 +630,11 @@ const Gallery = () => {
 const PaintingDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { isUser, user } = useAuth();
   const [painting, setPainting] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showPurchase, setShowPurchase] = useState(false);
+  const [checkoutMode, setCheckoutMode] = useState(null); // 'guest' or 'user'
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_email: '',
@@ -653,6 +655,18 @@ const PaintingDetail = () => {
     fetchPainting();
     fetchReviews();
   }, [id]);
+
+  useEffect(() => {
+    // Pre-fill form if user is logged in
+    if (isUser && user) {
+      setFormData({
+        customer_name: user.name || '',
+        customer_email: user.email || '',
+        customer_phone: user.phone || ''
+      });
+      setCheckoutMode('user');
+    }
+  }, [isUser, user]);
 
   const fetchPainting = async () => {
     try {
