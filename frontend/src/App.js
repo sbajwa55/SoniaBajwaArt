@@ -725,6 +725,9 @@ const PaintingDetail = () => {
             )}
 
             <div className="mt-8 pt-8 border-t border-gray-200">
+              <p className="font-body text-sm text-gray-600 mb-3">
+                <strong>Framing Available:</strong> Professional framing is provided with extra charges depending upon the design of frame. Contact us for framing options and pricing.
+              </p>
               <p className="font-body text-sm text-gray-500">
                 Have questions about this piece? <Link to="/contact" className="text-black underline">Contact us</Link>
               </p>
