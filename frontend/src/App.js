@@ -1132,11 +1132,12 @@ const AdminDashboard = () => {
         <h1 className="font-heading text-4xl mb-8">Admin Dashboard</h1>
 
         {/* Tabs */}
-        <div className="flex gap-4 mb-8 border-b border-gray-200">
+        <div className="flex gap-4 mb-8 border-b border-gray-200 overflow-x-auto hide-scrollbar">
           {[
             { id: 'paintings', label: 'Paintings', icon: Image },
             { id: 'orders', label: 'Custom Orders', icon: Package },
-            { id: 'purchases', label: 'Purchases', icon: ShoppingCart }
+            { id: 'purchases', label: 'Purchases', icon: ShoppingCart },
+            { id: 'newsletter', label: 'Newsletter', icon: Mail }
           ].map((tab) => (
             <button
               key={tab.id}
