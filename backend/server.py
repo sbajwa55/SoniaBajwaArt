@@ -164,6 +164,12 @@ class PaintingReviewCreate(BaseModel):
     rating: int = Field(ge=1, le=5)
     comment: str
 
+class ContactForm(BaseModel):
+    name: str
+    email: str
+    subject: str
+    message: str
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
