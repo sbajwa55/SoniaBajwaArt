@@ -538,8 +538,8 @@ const Gallery = () => {
                       className="w-full h-full object-cover"
                     />
                     {!painting.is_available && (
-                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                        <Badge variant="secondary" className="text-lg font-accent">SOLD</Badge>
+                      <div className="absolute bottom-3 right-3">
+                        <Badge variant="secondary" className="text-sm font-accent bg-black text-white">SOLD</Badge>
                       </div>
                     )}
                   </div>
