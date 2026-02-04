@@ -1,4 +1,5 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,10 +7,11 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
-from typing import List
+from typing import List, Optional
 import uuid
-from datetime import datetime, timezone
-
+from datetime import datetime, timezone, timedelta
+import jwt
+import bcrypt
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -19,52 +21,374 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
+# JWT Configuration
+JWT_SECRET = os.environ.get('JWT_SECRET', 'soniabajwaart-secret-key-2024')
+JWT_ALGORITHM = "HS256"
+JWT_EXPIRATION_HOURS = 24
+
+# Admin credentials
+ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'admin@soniabajwaart.com')
+ADMIN_PASSWORD_HASH = bcrypt.hashpw(
+    os.environ.get('ADMIN_PASSWORD', 'SoniaArt2024!').encode('utf-8'),
+    bcrypt.gensalt()
+).decode('utf-8')
+
+# Create the main app
+app = FastAPI(title="Sonia Bajwa Art API")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
 
+# Security
+security = HTTPBearer()
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
+# ==================== Models ====================
+
+class Painting(BaseModel):
+    model_config = ConfigDict(extra="ignore")
     
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    title: str
+    description: str
+    category: str  # Oil, Acrylic, Watercolor, Mixed Media, Other
+    image_url: str
+    price: float
+    is_available: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class PaintingCreate(BaseModel):
+    title: str
+    description: str
+    category: str
+    image_url: str
+    price: float
+    is_available: bool = True
 
-# Add your routes to the router instead of directly to app
+class PaintingUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
+    category: Optional[str] = None
+    image_url: Optional[str] = None
+    price: Optional[float] = None
+    is_available: Optional[bool] = None
+
+class CustomOrder(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    customer_name: str
+    customer_email: str
+    customer_phone: Optional[str] = None
+    color_type: str  # water, oil, acrylic, ink, other
+    size: str  # small, medium, large
+    description: str
+    price: float
+    status: str = "pending"  # pending, accepted, in_progress, completed, cancelled
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class CustomOrderCreate(BaseModel):
+    customer_name: str
+    customer_email: str
+    customer_phone: Optional[str] = None
+    color_type: str
+    size: str
+    description: str
+
+class Purchase(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    painting_id: str
+    customer_name: str
+    customer_email: str
+    customer_phone: Optional[str] = None
+    amount: float
+    paypal_order_id: Optional[str] = None
+    status: str = "pending"  # pending, paid, shipped, completed
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PurchaseCreate(BaseModel):
+    painting_id: str
+    customer_name: str
+    customer_email: str
+    customer_phone: Optional[str] = None
+
+class AdminLogin(BaseModel):
+    email: str
+    password: str
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+# ==================== Auth Helpers ====================
+
+def create_token(email: str) -> str:
+    expiration = datetime.now(timezone.utc) + timedelta(hours=JWT_EXPIRATION_HOURS)
+    payload = {
+        "sub": email,
+        "exp": expiration,
+        "iat": datetime.now(timezone.utc)
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) -> str:
+    try:
+        payload = jwt.decode(credentials.credentials, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        return payload.get("sub")
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token has expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
+# ==================== Pricing ====================
+
+SIZE_PRICES = {
+    "small": 50.0,   # 4x8
+    "medium": 100.0,  # 12x12
+    "large": 150.0   # 24x36
+}
+
+def get_custom_order_price(size: str) -> float:
+    return SIZE_PRICES.get(size.lower(), 100.0)
+
+# ==================== Routes ====================
+
 @api_router.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"message": "Welcome to Sonia Bajwa Art API"}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
+# Auth Routes
+@api_router.post("/auth/login", response_model=TokenResponse)
+async def admin_login(login: AdminLogin):
+    if login.email != ADMIN_EMAIL:
+        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
+    if not bcrypt.checkpw(login.password.encode('utf-8'), ADMIN_PASSWORD_HASH.encode('utf-8')):
+        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
+    token = create_token(login.email)
+    return TokenResponse(access_token=token)
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
+@api_router.get("/auth/verify")
+async def verify_auth(email: str = Depends(verify_token)):
+    return {"email": email, "verified": True}
+
+# Painting Routes
+@api_router.get("/paintings", response_model=List[Painting])
+async def get_paintings(category: Optional[str] = None):
+    query = {}
+    if category and category.lower() != "all":
+        query["category"] = category
     
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
+    paintings = await db.paintings.find(query, {"_id": 0}).to_list(100)
+    for p in paintings:
+        if isinstance(p.get('created_at'), str):
+            p['created_at'] = datetime.fromisoformat(p['created_at'])
+    return paintings
+
+@api_router.get("/paintings/{painting_id}", response_model=Painting)
+async def get_painting(painting_id: str):
+    painting = await db.paintings.find_one({"id": painting_id}, {"_id": 0})
+    if not painting:
+        raise HTTPException(status_code=404, detail="Painting not found")
+    if isinstance(painting.get('created_at'), str):
+        painting['created_at'] = datetime.fromisoformat(painting['created_at'])
+    return painting
+
+@api_router.post("/paintings", response_model=Painting)
+async def create_painting(painting: PaintingCreate, email: str = Depends(verify_token)):
+    painting_obj = Painting(**painting.model_dump())
+    doc = painting_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.paintings.insert_one(doc)
+    return painting_obj
+
+@api_router.put("/paintings/{painting_id}", response_model=Painting)
+async def update_painting(painting_id: str, update: PaintingUpdate, email: str = Depends(verify_token)):
+    update_data = {k: v for k, v in update.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No update data provided")
     
-    return status_checks
+    result = await db.paintings.update_one({"id": painting_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Painting not found")
+    
+    painting = await db.paintings.find_one({"id": painting_id}, {"_id": 0})
+    if isinstance(painting.get('created_at'), str):
+        painting['created_at'] = datetime.fromisoformat(painting['created_at'])
+    return painting
+
+@api_router.delete("/paintings/{painting_id}")
+async def delete_painting(painting_id: str, email: str = Depends(verify_token)):
+    result = await db.paintings.delete_one({"id": painting_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Painting not found")
+    return {"message": "Painting deleted successfully"}
+
+# Custom Order Routes
+@api_router.post("/orders/custom", response_model=CustomOrder)
+async def create_custom_order(order: CustomOrderCreate):
+    price = get_custom_order_price(order.size)
+    order_obj = CustomOrder(**order.model_dump(), price=price)
+    doc = order_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.custom_orders.insert_one(doc)
+    return order_obj
+
+@api_router.get("/orders/custom", response_model=List[CustomOrder])
+async def get_custom_orders(email: str = Depends(verify_token)):
+    orders = await db.custom_orders.find({}, {"_id": 0}).to_list(100)
+    for o in orders:
+        if isinstance(o.get('created_at'), str):
+            o['created_at'] = datetime.fromisoformat(o['created_at'])
+    return orders
+
+@api_router.put("/orders/custom/{order_id}/status")
+async def update_custom_order_status(order_id: str, status: str, email: str = Depends(verify_token)):
+    result = await db.custom_orders.update_one({"id": order_id}, {"$set": {"status": status}})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return {"message": "Order status updated"}
+
+# Purchase Routes
+@api_router.post("/purchases", response_model=Purchase)
+async def create_purchase(purchase: PurchaseCreate):
+    painting = await db.paintings.find_one({"id": purchase.painting_id}, {"_id": 0})
+    if not painting:
+        raise HTTPException(status_code=404, detail="Painting not found")
+    if not painting.get('is_available', True):
+        raise HTTPException(status_code=400, detail="Painting is not available")
+    
+    purchase_obj = Purchase(**purchase.model_dump(), amount=painting['price'])
+    doc = purchase_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.purchases.insert_one(doc)
+    return purchase_obj
+
+@api_router.get("/purchases", response_model=List[Purchase])
+async def get_purchases(email: str = Depends(verify_token)):
+    purchases = await db.purchases.find({}, {"_id": 0}).to_list(100)
+    for p in purchases:
+        if isinstance(p.get('created_at'), str):
+            p['created_at'] = datetime.fromisoformat(p['created_at'])
+    return purchases
+
+@api_router.put("/purchases/{purchase_id}/status")
+async def update_purchase_status(purchase_id: str, status: str, paypal_order_id: Optional[str] = None, email: str = Depends(verify_token)):
+    update_data = {"status": status}
+    if paypal_order_id:
+        update_data["paypal_order_id"] = paypal_order_id
+    
+    result = await db.purchases.update_one({"id": purchase_id}, {"$set": update_data})
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Purchase not found")
+    
+    # Mark painting as unavailable if paid
+    if status == "paid":
+        purchase = await db.purchases.find_one({"id": purchase_id}, {"_id": 0})
+        if purchase:
+            await db.paintings.update_one({"id": purchase['painting_id']}, {"$set": {"is_available": False}})
+    
+    return {"message": "Purchase status updated"}
+
+# PayPal webhook (simplified)
+@api_router.post("/paypal/webhook")
+async def paypal_webhook(payload: dict):
+    # In production, verify webhook signature
+    event_type = payload.get("event_type", "")
+    if event_type == "CHECKOUT.ORDER.APPROVED":
+        resource = payload.get("resource", {})
+        order_id = resource.get("id")
+        # Update purchase status
+        await db.purchases.update_one(
+            {"paypal_order_id": order_id},
+            {"$set": {"status": "paid"}}
+        )
+    return {"status": "received"}
+
+# Contact Info
+@api_router.get("/contact")
+async def get_contact_info():
+    return {
+        "email": "bajwahomegoods@gmail.com",
+        "phone": "724-272-8378",
+        "address": "334 Green Fields Drive, Cranberry Township, PA 16066"
+    }
+
+# Seed Data Route
+@api_router.post("/seed")
+async def seed_data():
+    # Check if already seeded
+    count = await db.paintings.count_documents({})
+    if count > 0:
+        return {"message": "Data already seeded", "count": count}
+    
+    seed_paintings = [
+        {
+            "id": str(uuid.uuid4()),
+            "title": "Deer at Dawn",
+            "description": "A serene scene of deer in the misty morning forest, capturing nature's peaceful moments with delicate brushwork.",
+            "category": "Oil",
+            "image_url": "https://customer-assets.emergentagent.com/job_047e5141-c1ba-4cde-bcac-dd2ce699e144/artifacts/lbzhyndc_Deers_oil_on_canvas.jpg",
+            "price": 450.00,
+            "is_available": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "title": "The Golden Temple, 1833",
+            "description": "A watercolor tribute to the majestic Golden Temple, depicting its historical beauty and spiritual significance.",
+            "category": "Watercolor",
+            "image_url": "https://customer-assets.emergentagent.com/job_047e5141-c1ba-4cde-bcac-dd2ce699e144/artifacts/kdt393og_GoldenTemple_WaterColor.jpg",
+            "price": 550.00,
+            "is_available": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "title": "Birds of Paradise",
+            "description": "Colorful parrots perched on tropical branches, celebrating the vibrant beauty of exotic birds.",
+            "category": "Oil",
+            "image_url": "https://customer-assets.emergentagent.com/job_047e5141-c1ba-4cde-bcac-dd2ce699e144/artifacts/j8akvbz6_parrots_oil_on_canvas.jpg",
+            "price": 400.00,
+            "is_available": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "title": "The Singer",
+            "description": "An expressive abstract portrait capturing the soul of music through bold colors and dynamic composition.",
+            "category": "Acrylic",
+            "image_url": "https://customer-assets.emergentagent.com/job_047e5141-c1ba-4cde-bcac-dd2ce699e144/artifacts/jdl11v5v_singer_oil_on_canvas.jpg",
+            "price": 600.00,
+            "is_available": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "title": "Winter Forest",
+            "description": "A detailed ink drawing of towering pine trees in winter, showcasing intricate linework and atmospheric depth.",
+            "category": "Other",
+            "image_url": "https://customer-assets.emergentagent.com/job_047e5141-c1ba-4cde-bcac-dd2ce699e144/artifacts/y2gwnqeu_winter_forest_ink_drawing.jpg",
+            "price": 350.00,
+            "is_available": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        },
+        {
+            "id": str(uuid.uuid4()),
+            "title": "Botanical Dreams",
+            "description": "A mixed media piece combining watercolor washes with collage elements, creating a dreamy botanical garden scene.",
+            "category": "Mixed Media",
+            "image_url": "https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&q=80&w=800",
+            "price": 500.00,
+            "is_available": True,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+    ]
+    
+    await db.paintings.insert_many(seed_paintings)
+    return {"message": "Data seeded successfully", "count": len(seed_paintings)}
 
 # Include the router in the main app
 app.include_router(api_router)

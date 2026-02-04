@@ -1,34 +1,68 @@
-.App-logo {
-    height: 40vmin;
-    pointer-events: none;
-}
+/* App-specific styles - keeping minimal as most styling is in index.css */
 
-@media (prefers-reduced-motion: no-preference) {
-    .App-logo {
-        animation: App-logo-spin infinite 20s linear;
-    }
-}
-
-.App-header {
-    background-color: #0f0f10;
+.App {
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: calc(10px + 2vmin);
-    color: white;
 }
 
-.App-link {
-    color: #61dafb;
+/* Hero section styling */
+.hero-overlay {
+    background: linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.5));
 }
 
-@keyframes App-logo-spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* Category filter pills */
+.category-pill {
+    @apply px-4 py-2 text-sm font-medium transition-all duration-200;
+}
+
+.category-pill.active {
+    @apply bg-black text-white;
+}
+
+.category-pill:not(.active) {
+    @apply bg-gray-100 text-gray-700 hover:bg-gray-200;
+}
+
+/* Form styling */
+.form-input {
+    @apply w-full px-4 py-3 border-b border-gray-300 bg-transparent focus:border-black focus:outline-none transition-colors;
+}
+
+/* Admin dashboard */
+.admin-sidebar {
+    @apply bg-black text-white min-h-screen w-64 p-6;
+}
+
+.admin-nav-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-sm hover:bg-white/10 transition-colors;
+}
+
+.admin-nav-item.active {
+    @apply bg-white/20;
+}
+
+/* Modal overlay */
+.modal-overlay {
+    @apply fixed inset-0 bg-black/50 z-50 flex items-center justify-center;
+}
+
+/* Price badge */
+.price-badge {
+    @apply font-accent text-lg font-medium;
+}
+
+/* Status badges */
+.status-pending {
+    @apply bg-yellow-100 text-yellow-800;
+}
+
+.status-paid {
+    @apply bg-green-100 text-green-800;
+}
+
+.status-completed {
+    @apply bg-blue-100 text-blue-800;
+}
+
+.status-cancelled {
+    @apply bg-red-100 text-red-800;
 }
