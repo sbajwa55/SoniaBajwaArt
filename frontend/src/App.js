@@ -102,7 +102,7 @@ const AuthProvider = ({ children }) => {
 // Navigation Component
 const Navigation = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const { isAdmin, logout } = useAuth();
+  const { isAdmin, isUser, user, logout } = useAuth();
   const location = useLocation();
 
   const navLinks = [
