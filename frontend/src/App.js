@@ -1632,67 +1632,15 @@ const AdminDashboard = () => {
 
       {/* Add Painting Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="font-heading text-2xl">Add New Painting</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div>
-              <Label className="font-body text-sm">Title</Label>
-              <Input 
-                className="mt-1"
-                value={newPainting.title}
-                onChange={(e) => setNewPainting({...newPainting, title: e.target.value})}
-                data-testid="new-painting-title"
-              />
-            </div>
-            <div>
-              <Label className="font-body text-sm">Description</Label>
-              <Textarea 
-                className="mt-1"
-                value={newPainting.description}
-                onChange={(e) => setNewPainting({...newPainting, description: e.target.value})}
-                data-testid="new-painting-description"
-              />
-            </div>
-            <div>
-              <Label className="font-body text-sm">Category</Label>
-              <Select value={newPainting.category} onValueChange={(value) => setNewPainting({...newPainting, category: value})}>
-                <SelectTrigger className="mt-1" data-testid="new-painting-category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {['Oil', 'Acrylic', 'Watercolor', 'Mixed Media', 'Other'].map((cat) => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="font-body text-sm">Image URL</Label>
-              <Input 
-                className="mt-1"
-                value={newPainting.image_url}
-                onChange={(e) => setNewPainting({...newPainting, image_url: e.target.value})}
-                placeholder="https://..."
-                data-testid="new-painting-image"
-              />
-            </div>
-            <div>
-              <Label className="font-body text-sm">Price ($)</Label>
-              <Input 
-                type="number"
-                className="mt-1"
-                value={newPainting.price}
-                onChange={(e) => setNewPainting({...newPainting, price: parseFloat(e.target.value) || 0})}
-                data-testid="new-painting-price"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
-            <Button onClick={handleAddPainting} data-testid="save-new-painting">Save Painting</Button>
-          </DialogFooter>
+          <AddPaintingForm 
+            token={token} 
+            onSuccess={() => { setShowAddDialog(false); fetchData(); }}
+            onCancel={() => setShowAddDialog(false)}
+          />
         </DialogContent>
       </Dialog>
 
