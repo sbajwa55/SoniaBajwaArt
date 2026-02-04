@@ -930,7 +930,7 @@ const CustomOrder = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!formData.customer_name || !formData.customer_email || !formData.color_type || !formData.size || !formData.description) {
+    if (!formData.customer_name || !formData.customer_email || !formData.customer_phone || !formData.color_type || !formData.size || !formData.description) {
       toast.error("Please fill in all required fields");
       return;
     }
