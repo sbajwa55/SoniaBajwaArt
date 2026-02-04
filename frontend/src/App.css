@@ -47,7 +47,9 @@
 
 /* Price badge */
 .price-badge {
-    @apply font-accent text-lg font-medium;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 1.125rem;
+    font-weight: 500;
 }
 
 /* Status badges */
