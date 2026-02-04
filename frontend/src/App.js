@@ -1883,39 +1883,7 @@ const AdminDashboard = () => {
 
         {/* Newsletter Tab */}
         {activeTab === 'newsletter' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center mb-6">
-              <p className="font-body text-gray-600">{subscribers.length} subscribers</p>
-            </div>
-            {subscribers.length === 0 ? (
-              <p className="font-body text-gray-500 text-center py-12">No newsletter subscribers yet</p>
-            ) : (
-              <Card className="overflow-hidden">
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 border-b">
-                      <tr>
-                        <th className="text-left font-body text-sm font-semibold p-4">Email</th>
-                        <th className="text-left font-body text-sm font-semibold p-4">Name</th>
-                        <th className="text-left font-body text-sm font-semibold p-4">Subscribed</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {subscribers.map((sub) => (
-                        <tr key={sub.id} className="border-b hover:bg-gray-50">
-                          <td className="p-4 font-body text-sm">{sub.email}</td>
-                          <td className="p-4 font-body text-sm text-gray-500">{sub.name || '-'}</td>
-                          <td className="p-4 font-body text-sm text-gray-500">
-                            {new Date(sub.subscribed_at).toLocaleDateString()}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            )}
-          </div>
+          <NewsletterTab token={token} subscribers={subscribers} />
         )}
 
         {/* Settings Tab */}
