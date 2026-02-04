@@ -373,6 +373,51 @@ async def unsubscribe_newsletter(email: str):
         raise HTTPException(status_code=404, detail="Email not found")
     return {"message": "Successfully unsubscribed"}
 
+# Reviews/Comments Routes
+@api_router.post("/reviews", response_model=PaintingReview)
+async def create_review(review: PaintingReviewCreate):
+    # Verify painting exists
+    painting = await db.paintings.find_one({"id": review.painting_id}, {"_id": 0})
+    if not painting:
+        raise HTTPException(status_code=404, detail="Painting not found")
+    
+    reviewer_name = review.reviewer_name if review.reviewer_name else "Anonymous"
+    review_obj = PaintingReview(
+        painting_id=review.painting_id,
+        reviewer_name=reviewer_name,
+        rating=review.rating,
+        comment=review.comment
+    )
+    doc = review_obj.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.reviews.insert_one(doc)
+    return review_obj
+
+@api_router.get("/reviews/{painting_id}", response_model=List[PaintingReview])
+async def get_painting_reviews(painting_id: str):
+    reviews = await db.reviews.find({"painting_id": painting_id}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    for r in reviews:
+        if isinstance(r.get('created_at'), str):
+            r['created_at'] = datetime.fromisoformat(r['created_at'])
+    return reviews
+
+@api_router.get("/reviews/{painting_id}/stats")
+async def get_painting_review_stats(painting_id: str):
+    reviews = await db.reviews.find({"painting_id": painting_id}, {"_id": 0, "rating": 1}).to_list(1000)
+    if not reviews:
+        return {"average_rating": 0, "total_reviews": 0}
+    
+    total = len(reviews)
+    avg = sum(r['rating'] for r in reviews) / total
+    return {"average_rating": round(avg, 1), "total_reviews": total}
+
+@api_router.delete("/reviews/{review_id}")
+async def delete_review(review_id: str, email: str = Depends(verify_token)):
+    result = await db.reviews.delete_one({"id": review_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Review not found")
+    return {"message": "Review deleted"}
+
 # Seed Data Route
 @api_router.post("/seed")
 async def seed_data():
