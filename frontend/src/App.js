@@ -1580,10 +1580,6 @@ const AdminDashboard = () => {
       toast.error("Failed to load data");
     }
   };
-    } catch (error) {
-      toast.error("Failed to add painting");
-    }
-  };
 
   const handleUpdatePainting = async () => {
     try {
