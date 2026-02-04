@@ -722,6 +722,79 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Background task for daily email
+async def send_daily_report_task():
+    """Background task that sends daily subscriber report"""
+    while True:
+        try:
+            # Wait 24 hours
+            await asyncio.sleep(24 * 60 * 60)  # 24 hours in seconds
+            
+            # Check if we should send (only if there are subscribers)
+            subscribers = await db.newsletter.find({}, {"_id": 0}).to_list(1000)
+            if not subscribers:
+                logger.info("No subscribers to report")
+                continue
+            
+            # Create CSV content
+            output = io.StringIO()
+            writer = csv.writer(output)
+            writer.writerow(['Email', 'Name', 'Subscribed Date'])
+            
+            for sub in subscribers:
+                subscribed_at = sub.get('subscribed_at', '')
+                if isinstance(subscribed_at, str):
+                    try:
+                        subscribed_at = datetime.fromisoformat(subscribed_at).strftime('%Y-%m-%d %H:%M')
+                    except:
+                        pass
+                writer.writerow([sub.get('email', ''), sub.get('name', ''), subscribed_at])
+            
+            csv_content = output.getvalue()
+            output.close()
+            
+            # Save backup CSV
+            csv_filename = ROOT_DIR / 'subscribers_backup.csv'
+            with open(csv_filename, 'w') as f:
+                f.write(csv_content)
+            
+            # Send email
+            import base64
+            csv_base64 = base64.b64encode(csv_content.encode()).decode()
+            
+            html_content = f"""
+            <h2>Daily Newsletter Subscribers Report</h2>
+            <p>Hello Sonia,</p>
+            <p>Here is your daily newsletter subscribers report for <strong>{datetime.now(timezone.utc).strftime('%B %d, %Y')}</strong>.</p>
+            <p><strong>Total Subscribers:</strong> {len(subscribers)}</p>
+            <p style="color: #666; font-size: 12px;">This is an automated daily report from SoniaBajwaArt.com</p>
+            """
+            
+            params = {
+                "from": SENDER_EMAIL,
+                "to": [CONTACT_EMAIL],
+                "subject": f"Daily Subscribers Report - {datetime.now(timezone.utc).strftime('%B %d, %Y')}",
+                "html": html_content,
+                "attachments": [
+                    {
+                        "filename": f"subscribers_{datetime.now(timezone.utc).strftime('%Y%m%d')}.csv",
+                        "content": csv_base64
+                    }
+                ]
+            }
+            
+            await asyncio.to_thread(resend.Emails.send, params)
+            logger.info(f"Daily report sent to {CONTACT_EMAIL} with {len(subscribers)} subscribers")
+            
+        except Exception as e:
+            logger.error(f"Error in daily report task: {str(e)}")
+
+@app.on_event("startup")
+async def startup_event():
+    # Start background task for daily reports
+    asyncio.create_task(send_daily_report_task())
+    logger.info("Daily report background task started")
+
 @app.on_event("shutdown")
 async def shutdown_db_client():
     client.close()
