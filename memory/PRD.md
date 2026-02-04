@@ -75,3 +75,9 @@ Build a website for Sonia Bajwa with domain name SoniaBajwaArt.com, where she ca
 ## Admin Credentials
 - Email: admin@soniabajwaart.com
 - Password: SoniaArt2024!
+
+## Update - Jan 2026 (Newsletter Feature)
+- Added newsletter signup form in footer
+- Backend API: /api/newsletter/subscribe (POST), /api/newsletter/subscribers (GET - admin only)
+- Admin dashboard now has Newsletter tab to view all subscribers
+- Duplicate email prevention implemented
